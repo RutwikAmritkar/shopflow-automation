@@ -1,0 +1,89 @@
+name: Manual Regression
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_layer:
+        description: 'Execution layer'
+        required: true
+        type: choice
+        default: 'hybrid'
+        options: ['ui', 'api', 'hybrid']
+      test_suite:
+        description: 'Suite filter'
+        required: true
+        type: choice
+        default: 'smoke'
+        options: ['smoke', 'regression', 'e2e']
+      browser:
+        description: 'Target browser (ignored for API)'
+        required: true
+        type: choice
+        default: 'chrome'
+        options: ['chrome', 'firefox', 'edge']
+      execution_mode:
+        description: 'Local or Docker Selenium Grid'
+        required: true
+        type: choice
+        default: 'local'
+        options: ['local', 'grid']
+      thread_count:
+        description: 'Parallel worker threads (max 2 for public AUT)'
+        required: true
+        type: choice
+        default: '2'
+        options: ['1', '2']
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: ${{ inputs.test_layer }}-${{ inputs.test_suite }} (${{ inputs.browser }}/${{ inputs.execution_mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Start Docker Selenium Grid
+        if: inputs.execution_mode == 'grid' && inputs.test_layer != 'api'
+        run: chmod +x scripts/grid-start.sh scripts/grid-stop.sh && ./scripts/grid-start.sh 60
+
+      - name: Execute Test Suite
+        run: |
+          chmod +x mvnw
+          if [ "${{ inputs.test_layer }}" = "api" ]; then
+            ./mvnw -B test -Papi -Dapi.groups=${{ inputs.test_suite }} -Dparallel.threads=${{ inputs.thread_count }}
+          else
+            ./mvnw -B verify -Pci -P${{ inputs.test_layer }} \
+              -Dbrowser=${{ inputs.browser }} \
+              -Dexecution.mode=${{ inputs.execution_mode }} \
+              -Dparallel.threads=${{ inputs.thread_count }} \
+              -Dcucumber.filter.tags="@${{ inputs.test_layer }} and @${{ inputs.test_suite }}"
+          fi
+
+      - name: Stop Docker Selenium Grid
+        if: always() && inputs.execution_mode == 'grid' && inputs.test_layer != 'api'
+        run: ./scripts/grid-stop.sh || true
+
+      - name: Upload execution reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-reports-${{ inputs.test_layer }}-${{ inputs.browser }}
+          path: |
+            target/extent-report*.html
+            target/cucumber-html-reports/
+            target/surefire-reports/
+            target/logs/
+            target/screenshots/
+          if-no-files-found: ignore

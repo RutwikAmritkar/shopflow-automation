@@ -1,0 +1,53 @@
+services:
+  selenium-hub:
+    image: selenium/hub:4.27.0-20241204
+    container_name: shopflow-selenium-hub
+    ports:
+      - "127.0.0.1:${GRID_PORT:-4444}:4444"
+    environment:
+      - SE_SESSION_REQUEST_TIMEOUT=120
+      - SE_NODE_SESSION_TIMEOUT=120
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4444/wd/hub/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  chrome:
+    image: selenium/node-chrome:4.27.0-20241204
+    shm_size: 2gb
+    depends_on:
+      selenium-hub:
+        condition: service_healthy
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=${CHROME_MAX_SESSIONS:-2}
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true
+
+  firefox:
+    image: selenium/node-firefox:4.27.0-20241204
+    shm_size: 2gb
+    depends_on:
+      selenium-hub:
+        condition: service_healthy
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=${FIREFOX_MAX_SESSIONS:-2}
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true
+
+  edge:
+    image: selenium/node-edge:4.27.0-20241204
+    shm_size: 2gb
+    depends_on:
+      selenium-hub:
+        condition: service_healthy
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=${EDGE_MAX_SESSIONS:-2}
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true

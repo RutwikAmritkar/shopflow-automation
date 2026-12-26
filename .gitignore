@@ -1,0 +1,46 @@
+# Maven / Build output
+target/
+*.class
+*.jar
+*.war
+*.ear
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+# IDE & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Test & Reporting Artifacts
+test-output/
+screenshots/
+reports/
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# Secrets & Local Overrides
+.env
+.env.*
+*.credentials
+*.pem
+*.key
+application-local.properties
