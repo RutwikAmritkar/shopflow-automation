@@ -1,0 +1,14 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="ShopFlow API Automation Suite" parallel="methods" thread-count="2">
+    <listeners>
+        <listener class-name="com.shopflow.api.reporting.ApiExtentListener"/>
+    </listeners>
+    <test name="REST Assured API Tests">
+        <packages>
+            <package name="com.shopflow.tests.api.products"/>
+            <package name="com.shopflow.tests.api.brands"/>
+            <package name="com.shopflow.tests.api.authentication"/>
+            <package name="com.shopflow.tests.api.accounts"/>
+        </packages>
+    </test>
+</suite>

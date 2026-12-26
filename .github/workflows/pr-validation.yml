@@ -1,0 +1,55 @@
+name: PR Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Build, Unit Tests, Dry-Run & Static Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Validate Maven Wrapper
+        run: chmod +x mvnw && ./mvnw -B -version
+
+      - name: Run offline framework unit tests
+        run: ./mvnw -B test -Dtest="ConfigReaderTest,SensitiveDataMaskerTest,ScreenshotUtilTest,ModelsTest,TestDataFactoryTest,ApiFrameworkUnitTest,HybridLifecycleUnitTest,DriverAndGridUnitTest"
+
+      - name: Run Cucumber dry-run validation
+        run: ./mvnw -B test -Dtest=TestRunner -Dcucumber.execution.dry-run=true
+
+      - name: Run Checkstyle, PMD, CPD, and SpotBugs
+        run: ./mvnw -B checkstyle:check pmd:check pmd:cpd-check spotbugs:check
+
+      - name: Upload quality and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-validation-reports
+          path: |
+            target/surefire-reports/
+            target/spotbugsXml.xml
+            target/pmd.xml
+            target/cpd.xml
+          if-no-files-found: ignore

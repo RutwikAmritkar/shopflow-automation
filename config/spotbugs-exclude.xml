@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- PicoContainer scenario-scoped DI collaborators (ScenarioContext, Workflows, Clients)
+         and WebDriver/WebElement wrappers intentionally share object references within a scenario. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.shopflow.reporting.collectors.ExecutionEventCollector"/>
+        <Bug pattern="MS_EXPOSE_REP"/>
+    </Match>
+</FindBugsFilter>
